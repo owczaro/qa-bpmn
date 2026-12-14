@@ -1,0 +1,183 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="Definitions_UserRegistration" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.54.0">
+  <bpmn:process id="Process_UserRegistration" name="Rejestracja użytkownika" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_RegistrationSubmitted" name="Formularz przesłany">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_ValidateData" name="Sprawdź kompletność i format danych">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_DataValid" name="Dane poprawne?" default="Flow_DataInvalid">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_DataValid</bpmn:outgoing>
+      <bpmn:outgoing>Flow_DataInvalid</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Task_CheckEmail" name="Sprawdź, czy e-mail jest wolny">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_DataValid</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_EmailAvailable" name="E-mail wolny?" default="Flow_EmailTaken">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_EmailAvailable</bpmn:outgoing>
+      <bpmn:outgoing>Flow_EmailTaken</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Task_SendConfirmation" name="Wyślij wiadomość potwierdzającą">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_EmailAvailable</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndEvent_ConfirmationSent" name="Wiadomość wysłana">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Task_ShowDataErrors" name="Przekaż informację o błędach danych">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_DataInvalid</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndEvent_InvalidData" name="Rejestracja odrzucona - dane">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Task_ShowEmailTaken" name="Przekaż informację o zajętym e-mailu">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_EmailTaken</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndEvent_EmailTaken" name="Rejestracja odrzucona - e-mail zajęty">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_RegistrationSubmitted" targetRef="Task_ValidateData" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_ValidateData" targetRef="Gateway_DataValid" />
+    <bpmn:sequenceFlow id="Flow_DataValid" name="Tak" sourceRef="Gateway_DataValid" targetRef="Task_CheckEmail">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= dataValid = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_DataInvalid" name="Nie" sourceRef="Gateway_DataValid" targetRef="Task_ShowDataErrors" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_CheckEmail" targetRef="Gateway_EmailAvailable" />
+    <bpmn:sequenceFlow id="Flow_EmailAvailable" name="Tak" sourceRef="Gateway_EmailAvailable" targetRef="Task_SendConfirmation">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= emailAvailable = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_EmailTaken" name="Nie" sourceRef="Gateway_EmailAvailable" targetRef="Task_ShowEmailTaken" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Task_SendConfirmation" targetRef="EndEvent_ConfirmationSent" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_ShowDataErrors" targetRef="EndEvent_InvalidData" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_ShowEmailTaken" targetRef="EndEvent_EmailTaken" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_UserRegistration">
+    <bpmndi:BPMNPlane id="BPMNPlane_UserRegistration" bpmnElement="Process_UserRegistration">
+      <bpmndi:BPMNShape id="Shape_Start" bpmnElement="StartEvent_RegistrationSubmitted">
+        <dc:Bounds x="120" y="100" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="113" y="136" width="50" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Validate" bpmnElement="Task_ValidateData">
+        <dc:Bounds x="210" y="78" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GatewayData" bpmnElement="Gateway_DataValid" isMarkerVisible="true">
+        <dc:Bounds x="415" y="93" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="398" y="143" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_CheckEmail" bpmnElement="Task_CheckEmail">
+        <dc:Bounds x="535" y="78" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GatewayEmail" bpmnElement="Gateway_EmailAvailable" isMarkerVisible="true">
+        <dc:Bounds x="740" y="93" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="731" y="143" width="69" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Send" bpmnElement="Task_SendConfirmation">
+        <dc:Bounds x="860" y="78" width="155" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndSuccess" bpmnElement="EndEvent_ConfirmationSent">
+        <dc:Bounds x="1080" y="100" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1069" y="136" width="58" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DataError" bpmnElement="Task_ShowDataErrors">
+        <dc:Bounds x="365" y="245" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndDataError" bpmnElement="EndEvent_InvalidData">
+        <dc:Bounds x="600" y="267" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="575" y="303" width="86" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EmailTaken" bpmnElement="Task_ShowEmailTaken">
+        <dc:Bounds x="680" y="390" width="180" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndEmailTaken" bpmnElement="EndEvent_EmailTaken">
+        <dc:Bounds x="925" y="412" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="909" y="448" width="69" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_1" bpmnElement="Flow_1">
+        <di:waypoint x="156" y="118" />
+        <di:waypoint x="210" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_2" bpmnElement="Flow_2">
+        <di:waypoint x="360" y="118" />
+        <di:waypoint x="415" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_DataValid" bpmnElement="Flow_DataValid">
+        <di:waypoint x="465" y="118" />
+        <di:waypoint x="535" y="118" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="491" y="93" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_DataInvalid" bpmnElement="Flow_DataInvalid">
+        <di:waypoint x="440" y="143" />
+        <di:waypoint x="440" y="245" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="447" y="184" width="17" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_3" bpmnElement="Flow_3">
+        <di:waypoint x="685" y="118" />
+        <di:waypoint x="740" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_EmailAvailable" bpmnElement="Flow_EmailAvailable">
+        <di:waypoint x="790" y="118" />
+        <di:waypoint x="860" y="118" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="816" y="93" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_EmailTaken" bpmnElement="Flow_EmailTaken">
+        <di:waypoint x="765" y="143" />
+        <di:waypoint x="765" y="390" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="772" y="257" width="17" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_4" bpmnElement="Flow_4">
+        <di:waypoint x="1015" y="118" />
+        <di:waypoint x="1080" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_5" bpmnElement="Flow_5">
+        <di:waypoint x="535" y="285" />
+        <di:waypoint x="600" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_6" bpmnElement="Flow_6">
+        <di:waypoint x="860" y="430" />
+        <di:waypoint x="925" y="430" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

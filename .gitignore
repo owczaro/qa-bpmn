@@ -1,0 +1,81 @@
+# Local secrets and environment-specific settings
+.env
+.env.*
+!.env.example
+*.local
+*.secret
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+
+# Operating-system files
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs and temporary files
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Java and Maven/Gradle build output
+target/
+build/
+out/
+.gradle/
+*.class
+
+# JavaScript and browser-test output
+node_modules/
+playwright-report/
+allure-results/
+allure-report/
+
+# Generated test and coverage reports
+surefire-reports/
+failsafe-reports/
+coverage/
+htmlcov/
+.coverage
+*.exec
+
+# Local databases and runtime files (never ignore Markdown test reports)
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Local Postman environments (keep collection exports)
+*.postman_environment.json
+*.postman-env.json
+postman-environments/
