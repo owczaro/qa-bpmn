@@ -16,6 +16,7 @@
 <text class="subtitle" x="40" y="74">Model BPMN 2.0 · Process_UserRegistration · Camunda 8</text>
 <!-- Main upper path -->
 <circle class="event" cx="75" cy="190" r="18"/>
+<text class="label" x="75" y="231" text-anchor="middle">Formularz przesłany</text>
 <path class="flow" d="M93 190 H145"/>
 <rect class="task" x="145" y="148" width="185" height="84" rx="10"/>
 <text class="tasktext" x="237" y="181" text-anchor="middle">Sprawdź dane</text>
@@ -38,7 +39,7 @@
 <text class="subtext" x="935" y="202" text-anchor="middle">Task_SendConfirmation</text>
 <path class="flow" d="M1030 190 H1100"/>
 <circle class="end" cx="1125" cy="190" r="19"/>
-<text class="label" x="1125" y="231" text-anchor="middle">Potwierdzenie</text>
+<text class="label" x="1125" y="231" text-anchor="middle">Wiadomość wysłana</text>
 <!-- invalid data branch -->
 <path class="flow" d="M415 215 V365 H275 V395"/>
 <text class="label" x="430" y="300">Nie</text>

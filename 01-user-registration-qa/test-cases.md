@@ -1,200 +1,223 @@
 # Przypadki testowe: rejestracja użytkownika
 
-## Warunki wspólne
+## Zasady wspólne
 
-- Środowisko Camunda 8 działa i zawiera wdrożony model `Process_UserRegistration`.
-- Tester może uruchamiać instancje, kończyć zadania użytkownika i przeglądać historię procesu.
-- Każdy przypadek należy wykonać na nowej instancji.
-- Identyfikatory BPMN w oczekiwanych wynikach odpowiadają elementom z `process.bpmn`.
-
-Wartości `dataValid` i `emailAvailable` przekazuje się przy kończeniu odpowiednich zadań. Proces nie wylicza ich na podstawie danych formularza.
-
----
+- Środowisko: lokalna Camunda 8.10.13 z wdrożonym procesem `Process_UserRegistration`.
+- Każdy przypadek wykonuje się na nowej instancji.
+- Oczekiwane wyniki odnoszą się do identyfikatorów BPMN z `process.bpmn`.
+- W modelu wszystkie zadania są typu `User Task`. Nie ma formularza startowego ani formularzy zadań.
+- Tester QA uruchamia instancję, obserwuje jej przebieg i ocenia wynik. W Tasklist ta sama osoba wykonuje `User Task` w roli uczestnika procesu: dodaje wskazaną zmienną i kończy zadanie. W ten sposób test steruje przebiegiem modelu, który nie zawiera automatycznych usług walidacji ani sprawdzania bazy.
+- Dane profilu (imię, nazwisko, e-mail, hasło) opisują wariant biznesowy. Aktualny BPMN ich nie odczytuje, a Tasklist nie przekazuje ich przy starcie bez formularza. Zmienne `dataValid` i `emailAvailable` są danymi sterującymi routingiem. Pole „Kontekst biznesowy” wskazuje wymaganie, z którego wynika wariant, ale nie deklaruje jego funkcjonalnego pokrycia. Rzeczywiste pokrycie opisuje `test-design.md`.
+- Zmienne sterujące mają typ Boolean i przyjmują wartość `true` albo `false` (bez cudzysłowów).
 
 ## TC-01 - poprawna ścieżka rejestracji
 
 **Scenariusz:** TS-01
 **Priorytet:** Wysoki
-**Kontekst biznesowy:** BR-01, BR-03, BR-04, BR-06, BR-07
-**Weryfikowane zachowanie modelu:** przejście przez obie bramki po przekazaniu wartości `true`, aktywacja i zakończenie `Task_SendConfirmation` oraz osiągnięcie `EndEvent_ConfirmationSent`.
-**Poza pokryciem:** model nie weryfikuje wymaganych pól, unikalności adresu ani wysłania wiadomości.
+**Kontekst biznesowy:** BR-03, BR-06.
 
-### Cel
+**Weryfikowany przepływ BPMN:** R1 - obie bramki wybierają przepływ pozytywny.
+**Cel testu:** przejście przez obie bramki po pozytywnych wynikach i zakończenie procesu po ukończeniu zadania potwierdzenia.
 
-Sprawdzenie obu bramek na ścieżce pozytywnej i zakończenia instancji po ukończeniu zadania potwierdzenia.
+### Warunki wstępne
 
-### Dane
+1. Proces `Process_UserRegistration` jest wdrożony.
+2. Tester może rozpocząć instancję oraz przeglądać ją w Operate.
+3. Tasklist pozwala zakończyć zadania użytkownika przez osobę prowadzącą test w roli symulowanego wykonawcy.
 
-| Zmienna | Wartość |
-|---|---|
-| `firstName` | `Jan` |
-| `lastName` | `Kowalski` |
-| `email` | `jan.kowalski@example.test` |
-| `password` | `Test-Password-123!` |
-| `dataValid` | `true`, przekazane przy kończeniu `Task_ValidateData` |
-| `emailAvailable` | `true`, przekazane przy kończeniu `Task_CheckEmail` |
+### Dane scenariusza - kontekst biznesowy (nieprzekazywane do BPMN)
+
+| Pole | Wartość przykładowa | Zastosowanie |
+|---|---|---|
+| Imię | `Jan` | Kontekst poprawnego zgłoszenia; BPMN nie odczytuje tej wartości. |
+| Nazwisko | `Kowalski` | Kontekst poprawnego zgłoszenia; BPMN nie odczytuje tej wartości. |
+| E-mail | `jan.kowalski@example.test` | Kontekst poprawnego zgłoszenia; BPMN nie odczytuje tej wartości. |
+| Hasło | `Test-Password-123!` | Kontekst poprawnego zgłoszenia; BPMN nie odczytuje tej wartości. |
+
+### Zmienne sterujące procesem
+
+| Zmienna | Wartość JSON | Miejsce przekazania | Znaczenie |
+|---|---|---|---|
+| `dataValid` | `true` | Przy kończeniu `Task_ValidateData` | Warunek `Gateway_DataValid` zostaje spełniony. |
+| `emailAvailable` | `true` | Przy kończeniu `Task_CheckEmail` | Warunek `Gateway_EmailAvailable` zostaje spełniony. |
 
 ### Kroki i oczekiwane rezultaty
 
-| Krok | Czynność | Oczekiwany rezultat |
-|---|---|---|
-| 1 | Uruchom `Process_UserRegistration` z wartościami `firstName`, `lastName`, `email` i `password`. | Camunda tworzy instancję i aktywuje `Task_ValidateData`. |
-| 2 | Zakończ `Task_ValidateData` z `dataValid=true`. | `Gateway_DataValid` wybiera `Flow_DataValid`. Aktywuje się `Task_CheckEmail`. |
-| 3 | Zakończ `Task_CheckEmail` z `emailAvailable=true`. | `Gateway_EmailAvailable` wybiera `Flow_EmailAvailable`. Aktywuje się `Task_SendConfirmation`. |
-| 4 | Zakończ `Task_SendConfirmation`. | Instancja osiąga `EndEvent_ConfirmationSent`. Nie pozostają aktywne zadania. |
-| 5 | Sprawdź historię instancji. | Historia pokazuje kolejno walidację danych, sprawdzenie adresu, zadanie potwierdzenia i zdarzenie końcowe. |
+| Krok | Wykonawca | Czynność | Oczekiwany rezultat |
+|---|---|---|---|
+| 1 | Tester QA | W Tasklist otwórz Processes i uruchom `Process_UserRegistration`. Nie podawaj zmiennych startowych - proces nie ma formularza startowego. | Powstaje nowa instancja. Aktywuje się `Task_ValidateData`. |
+| 2 | Tester w roli uczestnika procesu | W `Task_ValidateData` dodaj `dataValid=true` jako Boolean i zakończ zadanie. | `Gateway_DataValid` wybiera `Flow_DataValid`. Aktywuje się `Task_CheckEmail`. |
+| 3 | Tester w roli uczestnika procesu | W `Task_CheckEmail` dodaj `emailAvailable=true` jako Boolean i zakończ zadanie. | `Gateway_EmailAvailable` wybiera `Flow_EmailAvailable`. Aktywuje się `Task_SendConfirmation`. |
+| 4 | Tester w roli uczestnika procesu | Zakończ `Task_SendConfirmation`. | Instancja dochodzi do `EndEvent_ConfirmationSent`. Nie jest to dowód wysłania wiadomości. |
+| 5 | Tester QA | Otwórz instancję w Operate i porównaj diagram oraz Instance History z oczekiwaną ścieżką. | Historia pokazuje kolejno `Task_ValidateData`, `Task_CheckEmail`, `Task_SendConfirmation` i `EndEvent_ConfirmationSent`. Nie pozostaje aktywne zadanie. |
 
 **Oczekiwane zakończenie:** `EndEvent_ConfirmationSent`.
-
-**Poza zakresem:** test nie potwierdza wysłania ani dostarczenia wiadomości. Obejmuje zakończenie zadania użytkownika i dalszy przebieg procesu.
-
----
 
 ## TC-02 - brak wymaganego nazwiska
 
 **Scenariusz:** TS-02
 **Priorytet:** Wysoki
-**Kontekst biznesowy:** BR-01
-**Weryfikowane zachowanie modelu:** BR-03 i BR-07 na poziomie routingu po przekazaniu `dataValid=false`.
-**Poza pokryciem:** przypadek nie sprawdza, czy brak nazwiska jest wykrywany przez walidator. Model nie zawiera takiego walidatora.
+**Kontekst biznesowy:** BR-01.
 
-### Cel
+**Weryfikowany przepływ BPMN:** R3 - domyślna ścieżka po `dataValid=false`.
+**Cel testu:** sprawdzenie, czy negatywny wynik pierwszej kontroli kieruje instancję do ścieżki błędnych danych i pomija kontrolę e-maila.
 
-Sprawdzenie, czy negatywny wynik kontroli danych kieruje instancję do ścieżki błędnych danych i pomija kontrolę dostępności adresu.
+### Warunki wstępne
 
-### Dane
+Warunki wspólne z początku dokumentu.
 
-| Zmienna | Wartość |
-|---|---|
-| `firstName` | `Anna` |
-| `lastName` | brak |
-| `email` | `anna.nowak@example.test` |
-| `password` | `Test-Password-123!` |
-| `dataValid` | `false`, przekazane przy kończeniu `Task_ValidateData` |
+### Dane scenariusza - kontekst biznesowy (nieprzekazywane do BPMN)
+
+| Pole | Wartość przykładowa | Zastosowanie |
+|---|---|---|
+| Imię | `Anna` | Kontekst zgłoszenia. |
+| Nazwisko | brak | Wariant biznesowy z nieuzupełnionym polem. |
+| E-mail | `anna.nowak@example.test` | Kontekst zgłoszenia; BPMN nie sprawdza formatu ani dostępności. |
+| Hasło | `Test-Password-123!` | Kontekst zgłoszenia. |
+
+### Zmienne sterujące procesem
+
+| Zmienna | Wartość JSON | Miejsce przekazania | Znaczenie |
+|---|---|---|---|
+| `dataValid` | `false` | Przy kończeniu `Task_ValidateData` | Warunek przepływu pozytywnego nie jest spełniony; bramka wybiera przepływ domyślny. |
+| `emailAvailable` | nieustawiana | - | Druga bramka nie jest osiągana, więc ta zmienna nie jest potrzebna. |
 
 ### Kroki i oczekiwane rezultaty
 
-| Krok | Czynność | Oczekiwany rezultat |
-|---|---|---|
-| 1 | Uruchom instancję bez wartości `lastName`. | Camunda tworzy instancję i aktywuje `Task_ValidateData`. |
-| 2 | Zakończ `Task_ValidateData` z `dataValid=false`. | `Gateway_DataValid` wybiera `Flow_DataInvalid`. Aktywuje się `Task_ShowDataErrors`. |
-| 3 | Sprawdź aktywne zadania i historię przed zakończeniem komunikatu. | Proces pomija `Task_CheckEmail`. |
-| 4 | Zakończ `Task_ShowDataErrors`. | Instancja osiąga `EndEvent_InvalidData`. |
+| Krok | Wykonawca | Czynność | Oczekiwany rezultat |
+|---|---|---|---|
+| 1 | Tester QA | W Tasklist uruchom nową instancję `Process_UserRegistration` bez zmiennych startowych. | Aktywuje się `Task_ValidateData`. |
+| 2 | Tester w roli uczestnika procesu | W `Task_ValidateData` dodaj `dataValid=false` jako Boolean i zakończ zadanie. | `Gateway_DataValid` wybiera `Flow_DataInvalid`. Aktywuje się `Task_ShowDataErrors`. |
+| 3 | Tester QA | W Tasklist/Operate sprawdź aktywne zadania i historię przed zakończeniem komunikatu. | `Task_CheckEmail` i `Gateway_EmailAvailable` nie zostały aktywowane. |
+| 4 | Tester w roli uczestnika procesu | Zakończ `Task_ShowDataErrors`. | Instancja dochodzi do `EndEvent_InvalidData`. |
 
 **Oczekiwane zakończenie:** `EndEvent_InvalidData`.
 
-**Poza zakresem:** test nie sprawdza, czy walidator sam wykrywa brak nazwiska. Weryfikuje obsługę przekazanego wyniku `dataValid=false`.
-
----
+**Ograniczenie:** przypadek nie sprawdza, czy proces wykrywa brak nazwiska. Osoba symulująca wykonawcę zadania przekazuje `dataValid=false`; model nie zawiera walidatora.
 
 ## TC-03 - niepoprawny format adresu e-mail
 
 **Scenariusz:** TS-03
 **Priorytet:** Wysoki
-**Kontekst biznesowy:** BR-02
-**Weryfikowane zachowanie modelu:** BR-03 i BR-07 na poziomie routingu po przekazaniu `dataValid=false`.
-**Poza pokryciem:** przypadek nie sprawdza składni adresu e-mail ani działania walidatora formatu.
+**Kontekst biznesowy:** BR-02.
 
-### Cel
+**Weryfikowany przepływ BPMN:** R3 - domyślna ścieżka po `dataValid=false`.
+**Cel testu:** sprawdzenie ścieżki procesu dla scenariusza biznesowego z niepoprawnym adresem e-mail.
 
-Sprawdzenie ścieżki procesu dla zgłoszenia z adresem e-mail o niepoprawnym formacie.
+### Warunki wstępne
 
-### Dane
+Warunki wspólne z początku dokumentu.
 
-| Zmienna | Wartość |
-|---|---|
-| `firstName` | `Piotr` |
-| `lastName` | `Nowak` |
-| `email` | `test` |
-| `password` | `Test-Password-123!` |
-| `dataValid` | `false`, przekazane przy kończeniu `Task_ValidateData` |
+### Dane scenariusza - kontekst biznesowy (nieprzekazywane do BPMN)
+
+| Pole | Wartość przykładowa | Zastosowanie |
+|---|---|---|
+| Imię | `Piotr` | Kontekst zgłoszenia. |
+| Nazwisko | `Nowak` | Kontekst zgłoszenia. |
+| E-mail | `test` | Wariant biznesowy z adresem o niepoprawnym formacie. |
+| Hasło | `Test-Password-123!` | Kontekst zgłoszenia. |
+
+### Zmienne sterujące procesem
+
+| Zmienna | Wartość JSON | Miejsce przekazania | Znaczenie |
+|---|---|---|---|
+| `dataValid` | `false` | Przy kończeniu `Task_ValidateData` | Warunek przepływu pozytywnego nie jest spełniony; bramka wybiera przepływ domyślny. |
+| `emailAvailable` | nieustawiana | - | Druga bramka nie jest osiągana. |
 
 ### Kroki i oczekiwane rezultaty
 
-| Krok | Czynność | Oczekiwany rezultat |
-|---|---|---|
-| 1 | Uruchom instancję z kompletnymi danymi poza adresem e-mail, którego wartość wynosi `test`. | Camunda tworzy instancję i aktywuje `Task_ValidateData`. |
-| 2 | Zakończ `Task_ValidateData` z `dataValid=false`. | `Gateway_DataValid` wybiera `Flow_DataInvalid`. Aktywuje się `Task_ShowDataErrors`. |
-| 3 | Sprawdź aktywne zadania i historię. | Proces pomija `Task_CheckEmail`. |
-| 4 | Zakończ `Task_ShowDataErrors`. | Instancja osiąga `EndEvent_InvalidData`. |
+| Krok | Wykonawca | Czynność | Oczekiwany rezultat |
+|---|---|---|---|
+| 1 | Tester QA | W Tasklist uruchom nową instancję `Process_UserRegistration` bez zmiennych startowych. | Aktywuje się `Task_ValidateData`. |
+| 2 | Tester w roli uczestnika procesu | W `Task_ValidateData` dodaj `dataValid=false` jako Boolean i zakończ zadanie. | `Gateway_DataValid` wybiera `Flow_DataInvalid`. Aktywuje się `Task_ShowDataErrors`. |
+| 3 | Tester QA | W Tasklist/Operate sprawdź aktywne zadania i historię. | `Task_CheckEmail` i `Gateway_EmailAvailable` nie zostały aktywowane. |
+| 4 | Tester w roli uczestnika procesu | Zakończ `Task_ShowDataErrors`. | Instancja dochodzi do `EndEvent_InvalidData`. |
 
 **Oczekiwane zakończenie:** `EndEvent_InvalidData`.
 
-**Poza zakresem:** test nie weryfikuje algorytmu walidacji adresu. Tester przekazuje `dataValid=false`, więc sprawdza wybór ścieżki procesu.
-
----
+**Ograniczenie:** TC-03 ma inny kontekst biznesowy niż TC-02, ale sprawdza tę samą decyzję `dataValid=false`. Nie testuje walidacji formatu e-mail.
 
 ## TC-04 - zajęty adres e-mail
 
 **Scenariusz:** TS-04
 **Priorytet:** Wysoki
-**Kontekst biznesowy:** BR-04 i BR-05
-**Weryfikowane zachowanie modelu:** BR-05 i BR-07 na poziomie wyboru ścieżki po przekazaniu `emailAvailable=false`.
-**Poza pokryciem:** przypadek nie sprawdza, czy system wykrywa duplikat w bazie; BR-04 nie jest weryfikowana przez obecny model.
+**Kontekst biznesowy:** BR-04, BR-05.
 
-### Cel
+**Weryfikowany przepływ BPMN:** R2 - domyślna ścieżka drugiej bramki po `emailAvailable=false`.
+**Cel testu:** sprawdzenie, czy po pozytywnym przejściu pierwszej bramki wartość `emailAvailable=false` prowadzi do ścieżki zajętego adresu.
 
-Sprawdzenie, czy po pozytywnej kontroli danych wartość `emailAvailable=false` kieruje proces do ścieżki odrzucenia zajętego adresu.
+### Warunki wstępne
 
-### Dane
+Warunki wspólne z początku dokumentu.
 
-| Zmienna | Wartość |
-|---|---|
-| `firstName` | `Maria` |
-| `lastName` | `Zielińska` |
-| `email` | `maria.zielinska@example.test` |
-| `password` | `Test-Password-123!` |
-| `dataValid` | `true`, przekazane przy kończeniu `Task_ValidateData` |
-| `emailAvailable` | `false`, przekazane przy kończeniu `Task_CheckEmail` |
+### Dane scenariusza - kontekst biznesowy (nieprzekazywane do BPMN)
+
+| Pole | Wartość przykładowa | Zastosowanie |
+|---|---|---|
+| Imię | `Maria` | Kontekst zgłoszenia. |
+| Nazwisko | `Zielińska` | Kontekst zgłoszenia. |
+| E-mail | `maria.zielinska@example.test` | Adres uznany w tym wariancie za zajęty. BPMN sam tego nie sprawdza. |
+| Hasło | `Test-Password-123!` | Kontekst zgłoszenia. |
+
+### Zmienne sterujące procesem
+
+| Zmienna | Wartość JSON | Miejsce przekazania | Znaczenie |
+|---|---|---|---|
+| `dataValid` | `true` | Przy kończeniu `Task_ValidateData` | Pozwala przejść do drugiej bramki. |
+| `emailAvailable` | `false` | Przy kończeniu `Task_CheckEmail` | Warunek przepływu pozytywnego drugiej bramki nie jest spełniony. |
 
 ### Kroki i oczekiwane rezultaty
 
-| Krok | Czynność | Oczekiwany rezultat |
-|---|---|---|
-| 1 | Uruchom instancję z kompletnymi danymi. | Camunda tworzy instancję i aktywuje `Task_ValidateData`. |
-| 2 | Zakończ `Task_ValidateData` z `dataValid=true`. | Aktywuje się `Task_CheckEmail`. |
-| 3 | Zakończ `Task_CheckEmail` z `emailAvailable=false`. | `Gateway_EmailAvailable` wybiera `Flow_EmailTaken`. Aktywuje się `Task_ShowEmailTaken`. |
-| 4 | Sprawdź aktywne zadania i historię. | Proces pomija `Task_SendConfirmation`. |
-| 5 | Zakończ `Task_ShowEmailTaken`. | Instancja osiąga `EndEvent_EmailTaken`. |
+| Krok | Wykonawca | Czynność | Oczekiwany rezultat |
+|---|---|---|---|
+| 1 | Tester QA | W Tasklist uruchom nową instancję `Process_UserRegistration` bez zmiennych startowych. | Aktywuje się `Task_ValidateData`. |
+| 2 | Tester w roli uczestnika procesu | W `Task_ValidateData` dodaj `dataValid=true` jako Boolean i zakończ zadanie. | `Gateway_DataValid` wybiera `Flow_DataValid`. Aktywuje się `Task_CheckEmail`. |
+| 3 | Tester w roli uczestnika procesu | W `Task_CheckEmail` dodaj `emailAvailable=false` jako Boolean i zakończ zadanie. | `Gateway_EmailAvailable` wybiera `Flow_EmailTaken`. Aktywuje się `Task_ShowEmailTaken`. |
+| 4 | Tester QA | Sprawdź aktywne zadania i historię instancji. | `Task_SendConfirmation` nie został aktywowany. |
+| 5 | Tester w roli uczestnika procesu | Zakończ `Task_ShowEmailTaken`. | Instancja dochodzi do `EndEvent_EmailTaken`. |
 
 **Oczekiwane zakończenie:** `EndEvent_EmailTaken`.
 
-**Poza zakresem:** test nie sprawdza unikalności adresu w bazie. Weryfikuje reakcję procesu na `emailAvailable=false`.
+**Ograniczenie:** model nie odpytuje bazy i nie wykrywa duplikatu. Przypadek sprawdza reakcję procesu na przekazaną wartość `emailAvailable=false`.
 
----
-
-## TC-05 - błędne dane i zajęty adres e-mail
+## TC-05 - negatywny wynik pierwszej kontroli blokuje drugą bramkę
 
 **Scenariusz:** TS-05
 **Priorytet:** Wysoki
-**Kontekst biznesowy:** BR-01
-**Weryfikowane zachowanie modelu:** BR-03 i BR-07 na poziomie wyboru ścieżki po przekazaniu `dataValid=false` oraz pominięcia drugiej bramki.
-**Poza pokryciem:** BR-01 nie jest weryfikowana przez walidator, a BR-05 nie jest sprawdzana, ponieważ instancja nie dociera do kontroli e-maila.
+**Kontekst biznesowy:** BR-01, BR-05.
 
-### Cel
+**Weryfikowany przepływ BPMN:** R3 - pierwsza bramka kieruje instancję do ścieżki błędnych danych, a druga pozostaje nieosiągnięta.
+**Cel testu:** sprawdzenie, czy negatywny wynik pierwszej bramki kończy ścieżkę przed kontrolą dostępności e-maila, nawet gdy zmienna `emailAvailable=false` jest już ustawiona w zakresie procesu.
 
-Sprawdzenie kolejności bramek. Gdy `dataValid=false`, proces powinien zakończyć ścieżkę błędnych danych bez sprawdzania dostępności adresu.
+### Warunki wstępne
 
-### Dane
+Warunki wspólne z początku dokumentu.
 
-| Zmienna | Wartość |
-|---|---|
-| `firstName` | `Tomasz` |
-| `lastName` | brak |
-| `email` | `zajety.adres@example.test` |
-| `password` | `Test-Password-123!` |
-| `emailAvailable` | `false`, przekazane przy tworzeniu instancji wyłącznie po to, aby sprawdzić, że druga bramka nie zostanie osiągnięta |
-| `dataValid` | `false`, przekazane przy kończeniu `Task_ValidateData` |
+### Dane scenariusza - kontekst biznesowy (nieprzekazywane do BPMN)
+
+| Pole | Wartość przykładowa | Zastosowanie |
+|---|---|---|
+| Imię | `Tomasz` | Kontekst zgłoszenia. |
+| Nazwisko | brak | Wariant z brakującym polem. |
+| E-mail | `zajety.adres@example.test` | Kontekst adresu uznawanego za zajęty; BPMN nie sprawdza tego stanu. |
+| Hasło | `Test-Password-123!` | Kontekst zgłoszenia. |
+
+### Zmienne sterujące procesem
+
+| Zmienna | Wartość JSON | Miejsce przekazania | Znaczenie |
+|---|---|---|---|
+| `dataValid` | `false` | Przy kończeniu `Task_ValidateData` | Powoduje wybór przepływu domyślnego pierwszej bramki. |
+| `emailAvailable` | `false` | Również przy kończeniu `Task_ValidateData` | Zmienna zostaje ustawiona przed drugą bramką. Druga bramka nie powinna zostać osiągnięta ani ocenić tej wartości. |
 
 ### Kroki i oczekiwane rezultaty
 
-| Krok | Czynność | Oczekiwany rezultat |
-|---|---|---|
-| 1 | Uruchom instancję z brakującym nazwiskiem i `emailAvailable=false`. | Camunda tworzy instancję i aktywuje `Task_ValidateData`. |
-| 2 | Zakończ `Task_ValidateData` z `dataValid=false`. | `Gateway_DataValid` wybiera `Flow_DataInvalid`. Aktywuje się `Task_ShowDataErrors`. |
-| 3 | Sprawdź historię instancji. | Instancja nie dociera do `Task_CheckEmail` ani `Gateway_EmailAvailable`. Wartość `emailAvailable=false` nie zmieniła przebiegu. |
-| 4 | Zakończ `Task_ShowDataErrors`. | Instancja osiąga `EndEvent_InvalidData`. |
+| Krok | Wykonawca | Czynność | Oczekiwany rezultat |
+|---|---|---|---|
+| 1 | Tester QA | W Tasklist uruchom nową instancję `Process_UserRegistration` bez zmiennych startowych. | Aktywuje się `Task_ValidateData`. |
+| 2 | Tester w roli uczestnika procesu | W `Task_ValidateData` dodaj dwie zmienne typu Boolean: `dataValid=false` oraz `emailAvailable=false`. Następnie zakończ zadanie. | `Gateway_DataValid` wybiera `Flow_DataInvalid`. Aktywuje się `Task_ShowDataErrors`. |
+| 3 | Tester QA | W Tasklist/Operate sprawdź przebieg instancji przed zakończeniem zadania komunikacyjnego. | `Task_CheckEmail` i `Gateway_EmailAvailable` nie zostały aktywowane. Wartość `emailAvailable=false` nie zmieniła decyzji pierwszej bramki. |
+| 4 | Tester w roli uczestnika procesu | Zakończ `Task_ShowDataErrors`. | Instancja dochodzi do `EndEvent_InvalidData`. |
 
 **Oczekiwane zakończenie:** `EndEvent_InvalidData`.
 
-**Poza zakresem:** test sprawdza kolejność bramek i wpływ `dataValid` na przebieg. Nie weryfikuje stanu adresu w bazie.
+**Ograniczenie:** TC-05 sprawdza kolejność bramek i brak wejścia do drugiej kontroli. Nie sprawdza rzeczywistej dostępności adresu i nie daje pokrycia BR-05.

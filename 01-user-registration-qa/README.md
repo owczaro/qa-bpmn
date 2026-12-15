@@ -1,33 +1,26 @@
 # Rejestracja użytkownika
 
-Projekt obejmuje analizę wymagań i testowanie przebiegu procesu rejestracji konta. Model ma trzy możliwe zakończenia: odrzucenie danych, odrzucenie zajętego adresu e-mail oraz zakończenie ścieżki pozytywnej po wykonaniu zadania potwierdzenia. Przypadki testowe są już zaprojektowane, ale nie ma jeszcze wyników z wykonania testów manualnych.
+## Przedmiot testów
 
-## Model procesu
+Przedmiotem testów jest proces `Process_UserRegistration` wdrożony w Camunda 8.10.13. Model zawiera pięć zadań typu `User Task`, dwie bramki XOR i trzy zdarzenia końcowe.
 
-![Model procesu rejestracji użytkownika](process-overview.svg)
+## Zakres weryfikacji
 
-Model znajduje się w pliku [`process.bpmn`](process.bpmn). Jego identyfikator to `Process_UserRegistration`. Proces wykorzystuje zadania użytkownika Camunda 8 i dwie bramki wykluczające XOR.
+Wykonano pięć przypadków testowych TC-01–TC-05. Sprawdzono obie gałęzie każdej bramki, kolejność zadań, pominięcie drugiej bramki po negatywnym wyniku pierwszej kontroli oraz osiągnięcie oczekiwanych zdarzeń końcowych. Przebieg instancji zweryfikowano w Tasklist i Operate.
 
-## Pliki projektu
+**Wynik:** 5/5 przypadków zakończonych wynikiem Pass. Szczegóły znajdują się w [`test-results.md`](test-results.md).
 
-- [`requirements.md`](requirements.md) - opis procesu, wymagania i reguły biznesowe BR-01–BR-07.
-- [`process.bpmn`](process.bpmn) - model procesu BPMN 2.0.
-- [`process-overview.svg`](process-overview.svg) - graficzny podgląd modelu.
-- [`process-analysis.md`](process-analysis.md) - kolejność działań, warunki bramek i ograniczenia procesu.
-- [`test-design.md`](test-design.md) - zakres testów, zastosowane techniki, tablice decyzyjne, model stanów, ryzyka i pokrycie wymagań.
-- [`test-cases.md`](test-cases.md) - przypadki testowe TC-01–TC-05.
-- [`open-questions.md`](open-questions.md) - kwestie wymagające decyzji właściciela produktu.
+## Ograniczenia modelu
 
-## Przebieg procesu
+`dataValid` i `emailAvailable` są przekazywane przez osobę kończącą odpowiednie zadania użytkownika. BPMN nie zawiera formularza startowego ani formularzy zadań, automatycznej walidacji danych, odczytu bazy kont ani usługi pocztowej. Testy potwierdzają zatem wybór ścieżek procesu po otrzymaniu tych wartości. Nie potwierdzają działania walidatora, wykrywania duplikatów ani wysyłki wiadomości.
 
-Po utworzeniu instancji aktywuje się zadanie `Task_ValidateData`. Przy jego kończeniu tester przekazuje w zmiennej `dataValid` wynik kontroli wymaganych pól i formatu adresu e-mail.
+## Artefakty projektu
 
-Wartość `true` kieruje instancję do zadania `Task_CheckEmail`. Wynik sprawdzenia dostępności adresu jest przekazywany w zmiennej `emailAvailable` i decyduje o dalszym przebiegu procesu.
-
-Jeśli adres jest dostępny, proces przechodzi do `Task_SendConfirmation`. Jest to zadanie użytkownika. Po jego zakończeniu instancja osiąga zdarzenie końcowe `EndEvent_ConfirmationSent`. Model nie łączy się z serwerem pocztowym i nie sprawdza, czy wiadomość została dostarczona.
-
-## Granice testów
-
-- Brak nazwiska i niepoprawny format adresu e-mail prowadzą w scenariuszach do przekazania wartości `dataValid=false`. Model sam nie sprawdza tych danych.
-- Wartość `emailAvailable=false` kieruje proces na ścieżkę zajętego adresu. Model nie odpytuje bazy danych ani nie sprawdza, czy adres jest unikalny.
-- Zakończenie zadania `Task_SendConfirmation` zamyka proces, ale nie potwierdza wysłania ani dostarczenia wiadomości e-mail.
+- [`process.bpmn`](process.bpmn) - model procesu.
+- [`process-overview.svg`](process-overview.svg) - podgląd przebiegu procesu.
+- [`requirements.md`](requirements.md) - wymagania i reguły biznesowe.
+- [`process-analysis.md`](process-analysis.md) - analiza przebiegu, warunków bramek i rozbieżności względem wymagań.
+- [`test-design.md`](test-design.md) - zakres, model decyzji, ryzyka i pokrycie wymagań.
+- [`test-cases.md`](test-cases.md) - przypadki TC-01–TC-05.
+- [`test-results.md`](test-results.md) - wyniki wykonania.
+- [`open-questions.md`](open-questions.md) - kwestie nierozstrzygnięte w dostępnych wymaganiach i modelu.

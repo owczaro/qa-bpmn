@@ -1,12 +1,12 @@
-# Testowanie procesów biznesowych: BPMN i Camunda 8
+# Testowanie procesów biznesowych w Camunda 8
 
-To repozytorium dokumentuje praktyczne testowanie procesu rejestracji użytkownika. Projekt obejmuje analizę wymagań, model BPMN 2.0, projektowanie przypadków testowych oraz przygotowanie do wykonania ich w Camunda 8. Kolejne etapy rozszerzą ten sam proces o testy REST API w Postmanie i automatyzację Camunda Process Test/JUnit.
+Repozytorium zawiera analizę i wyniki testów manualnych procesu rejestracji użytkownika w Camunda 8.10.13. Dokumentacja obejmuje wymagania, model BPMN 2.0, analizę procesu, projekt testów, przypadki testowe oraz wyniki wykonania.
 
 ## Status projektu
 
-| Projekt | Status | Zrobione | Przygotowane do QA | W trakcie |
-|---|---|---|---|---|
-| Rejestracja użytkownika | Gotowe do pierwszego wykonania | Model BPMN 2.0, wymagania BR-01–BR-07, analiza procesu, projekt technik testowych oraz pięć szczegółowych przypadków TC-01–TC-05. | Ścieżki, warunki bramek i oczekiwane zakończenia są opisane. Model i przypadki są przygotowane do wykonania w Camunda 8. | Pierwsze uruchomienie lokalnego środowiska oraz ręczne wykonanie TC-01, TC-04 i TC-05. Rejestr wyników powstanie po wykonaniu testów. |
+| Projekt | Status | Zakres zakończony |
+|---|---|---|
+| Rejestracja użytkownika | Testy manualne zakończone - 5/5 Pass | Analiza wymagań i BPMN, projekt pięciu przypadków, wykonanie testów oraz weryfikacja przebiegu instancji w Tasklist i Operate. |
 
 ## Projekt: rejestracja użytkownika
 
@@ -17,10 +17,11 @@ To repozytorium dokumentuje praktyczne testowanie procesu rejestracji użytkowni
 - [Analiza procesu](01-user-registration-qa/process-analysis.md)
 - [Projekt testów](01-user-registration-qa/test-design.md)
 - [Przypadki testowe](01-user-registration-qa/test-cases.md)
-- [Pytania do właściciela produktu](01-user-registration-qa/open-questions.md)
+- [Wyniki testów](01-user-registration-qa/test-results.md)
+- [Kwestie wymagające uzgodnienia](01-user-registration-qa/open-questions.md)
 
-## Zakres modelu
+## Zakres weryfikacji
 
-Model zawiera dwie bramki XOR i trzy zdarzenia końcowe. Bramki korzystają ze zmiennych `dataValid` i `emailAvailable`, przekazywanych podczas kończenia odpowiednich zadań użytkownika. Model nie zawiera formularza, kodu walidującego pola, bazy kont ani usługi pocztowej. Przypadki sprawdzają więc wybór ścieżek i zakończenie instancji na podstawie przekazanych wyników kontroli; nie potwierdzają działania walidatora, sprawdzania unikalności adresu ani wysłania wiadomości.
+Testy obejmują wybór przepływów na obu bramkach XOR, kolejność zadań, pominięcie drugiej bramki po negatywnym wyniku pierwszej kontroli oraz osiągnięcie oczekiwanych zdarzeń końcowych.
 
-Testy manualne nie zostały jeszcze wykonane. Wyniki zostaną dodane po uruchomieniu przypadków w działającym środowisku Camunda 8 i sprawdzeniu historii instancji w Operate.
+Model zawiera pięć zadań typu `User Task`. Wartości `dataValid` i `emailAvailable` są przekazywane przy kończeniu odpowiednich zadań, a Camunda wykorzystuje je do wyboru przepływu. Model nie zawiera formularzy, automatycznego walidatora, dostępu do bazy kont ani integracji pocztowej. Wyniki dotyczą routingu procesu, nie działania tych mechanizmów.

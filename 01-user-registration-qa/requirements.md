@@ -2,13 +2,13 @@
 
 ## Cel procesu
 
-Użytkownik zakłada konto w portalu internetowym. Formularz zawiera imię, nazwisko, adres e-mail i hasło. Proces ma sprawdzić, czy użytkownik uzupełnił wymagane pola, czy adres ma poprawny format i czy inne konto nie korzysta już z tego adresu. Dla poprawnego zgłoszenia obsługa wysyła wiadomość potwierdzającą.
+Użytkownik zakłada konto w portalu internetowym. Formularz zawiera imię, nazwisko, adres e-mail i hasło. System sprawdza kompletność pól, format adresu i to, czy inny użytkownik nie ma już konta przypisanego do tego adresu. Po pozytywnej weryfikacji obsługa wysyła wiadomość potwierdzającą.
 
 ## Przebieg biznesowy
 
 1. Użytkownik przesyła formularz rejestracyjny.
 2. System sprawdza wymagane pola i format adresu e-mail.
-3. Gdy brakuje danych lub adres ma niepoprawny format, system odrzuca rejestrację i informuje użytkownika o błędach.
+3. Jeśli brakuje danych lub adres ma niepoprawny format, system odrzuca rejestrację i informuje użytkownika o błędach.
 4. Po pozytywnej weryfikacji system sprawdza, czy adres e-mail jest wolny.
 5. Jeśli adres należy już do innego konta, system odrzuca rejestrację.
 6. Jeśli adres jest wolny, obsługa wysyła wiadomość potwierdzającą.
@@ -34,7 +34,3 @@ Użytkownik zakłada konto w portalu internetowym. Formularz zawiera imię, nazw
 ## Poza zakresem
 
 Opis nie określa zasad oceny siły hasła, potwierdzania adresu przez odnośnik, logowania ani odzyskiwania hasła. Nie obejmuje też ochrony przed botami, bezpieczeństwa, wydajności i odporności infrastruktury.
-
-## Wymagania a model BPMN
-
-Reguły opisują oczekiwane zachowanie biznesowe. W modelu BPMN wyniki kontroli trafiają do zmiennych `dataValid` i `emailAvailable`. Proces nie sprawdza samodzielnie pól formularza, nie odczytuje bazy kont i nie wysyła wiadomości. Analiza tych różnic znajduje się w [`process-analysis.md`](process-analysis.md).
